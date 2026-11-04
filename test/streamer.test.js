@@ -113,10 +113,12 @@ test("buildFfmpegStreamArgs: generates videotoolbox transcode args when videoCop
   assert.equal(args[args.indexOf("-hwaccel") + 1], "videotoolbox");
   assert.ok(args.includes("-c:v"));
   assert.equal(args[args.indexOf("-c:v") + 1], "h264_videotoolbox");
+  assert.ok(args.includes("-a53cc"));
+  assert.equal(args[args.indexOf("-a53cc") + 1], "0");
   assert.ok(args.includes("-b:v"));
   assert.equal(args[args.indexOf("-b:v") + 1], "4M");
   assert.ok(args.includes("-c:a"));
   assert.equal(args[args.indexOf("-c:a") + 1], "aac");
-  assert.ok(args.includes("scale='min(1280,iw)':-2"));
+  assert.ok(args.includes("sidedata=mode=delete,scale='min(1280,iw)':-2"));
   assert.ok(args.includes("0:a:0?"));
 });

@@ -134,6 +134,7 @@ test("analyzeCompatibility: forces transcode for HEVC on legacy non-4K devices",
 
   assert.equal(res.mode, "transcode");
   assert.equal(res.videoCopy, false);
+  assert.equal(res.audioCopy, false);
 });
 
 test("analyzeCompatibility: transcodes 10-bit H.264 content", () => {
@@ -151,6 +152,7 @@ test("analyzeCompatibility: transcodes 10-bit H.264 content", () => {
 
   assert.equal(res.mode, "transcode");
   assert.equal(res.videoCopy, false);
+  assert.equal(res.audioCopy, false);
 });
 
 test("analyzeCompatibility: respects user forced modes", () => {

@@ -177,7 +177,8 @@ export class CastPlayerManager {
     const canReusePlayer = Boolean(
       this.activeCast.client &&
         this.activeCast.player &&
-        this.activeCast.device?.id === device.id
+        this.activeCast.device?.id === device.id &&
+        ["PLAYING", "PAUSED", "BUFFERING"].includes(this.activeCast.playerState)
     );
 
     this.activeCast.isLoadingMedia = true;
@@ -319,6 +320,15 @@ export class CastPlayerManager {
       client.on("error", (err: Error) => {
         console.error(`[cast-player] Client error: ${err.message}`);
         this.logError(`Chromecast error: ${err.message}`);
+        if (this.activeCast.client === client) {
+          this.activeCast.client = null;
+          this.activeCast.player = null;
+          this.activeCast.isLoadingMedia = false;
+          this.activeCast.playerState = "IDLE";
+        }
+        try {
+          client.close();
+        } catch {}
       });
 
       console.log(`[cast-player] Connecting to ${device.host}:${device.port}...`);
@@ -439,7 +449,26 @@ export class CastPlayerManager {
       }
 
       console.log(`[cast-player] Sending LOAD to player. Media:`, JSON.stringify(media));
+      let settled = false;
+      const loadTimer = setTimeout(() => {
+        if (settled) return;
+        settled = true;
+        this.activeCast.isLoadingMedia = false;
+        this.activeCast.playerState = "IDLE";
+        console.error(`[cast-player] player.load timed out after 10s`);
+        reject(
+          new Error(
+            t(this.config.language, "error.load_failed", {
+              err: "Timeout waiting for Chromecast receiver",
+            })
+          )
+        );
+      }, 10000);
+
       player.load(media, loadOptions, (loadErr: Error | null, status: any) => {
+        if (settled) return;
+        settled = true;
+        clearTimeout(loadTimer);
         this.activeCast.isLoadingMedia = false;
         if (loadErr) {
           console.error(`[cast-player] player.load error:`, loadErr);

@@ -218,7 +218,7 @@ export function analyzeCompatibility(
   }
 
   return {
-    mode: "transcode", videoCopy: false, audioCopy: isAudioMp4Compat, isHevcStream: false,
+    mode: "transcode", videoCopy: false, audioCopy: false, isHevcStream: false,
     reason: t(language, "compat.transcode", { vCodec: vCodec.toUpperCase(), bit10: is10Bit ? " 10-bit" : "" }),
     summary,
   };

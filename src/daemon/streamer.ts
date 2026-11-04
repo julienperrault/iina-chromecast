@@ -86,7 +86,10 @@ export function buildFfmpegStreamArgs({
   args.push(
     "-i", filePath,
     "-map", "0:v:0",
-    "-map", audioStreamIndex !== null && audioStreamIndex !== undefined ? `0:${audioStreamIndex}?` : "0:a:0?"
+    "-map", audioStreamIndex !== null && audioStreamIndex !== undefined ? `0:${audioStreamIndex}?` : "0:a:0?",
+    "-map_metadata", "-1",
+    "-sn",
+    "-dn"
   );
 
   if (isVideoCopy) {
@@ -97,14 +100,15 @@ export function buildFfmpegStreamArgs({
     const maxW = res === 720 ? 1280 : res === 2160 ? 3840 : 1920;
     args.push(
       "-c:v", "h264_videotoolbox",
+      "-a53cc", "0",
       "-b:v", config.videoBitrate || "8M",
       "-allow_sw", "1",
       "-pix_fmt", "yuv420p",
-      "-vf", `scale='min(${maxW},iw)':-2`
+      "-vf", `sidedata=mode=delete,scale='min(${maxW},iw)':-2`
     );
   }
 
-  if (compat?.audioCopy) {
+  if (isVideoCopy && compat?.audioCopy) {
     args.push("-c:a", "copy");
   } else {
     args.push("-c:a", "aac", "-ac", "2", "-b:a", "192k", "-af", "aresample=async=1");
@@ -323,7 +327,12 @@ export class StreamServer {
     this.activeFfmpegProcesses.add(ffmpegProc);
 
     ffmpegProc.stdout.pipe(res);
-    ffmpegProc.stderr.resume();
+    ffmpegProc.stderr.on("data", (chunk: Buffer) => {
+      const msg = chunk.toString().trim();
+      if (msg) {
+        console.error(`[streamer] ffmpeg: ${msg}`);
+      }
+    });
 
     const cleanup = () => {
       if (this.activeFfmpegProcesses.has(ffmpegProc)) {
@@ -334,6 +343,11 @@ export class StreamServer {
 
     req.on("close", cleanup);
     res.on("close", cleanup);
-    ffmpegProc.on("exit", cleanup);
+    ffmpegProc.on("exit", (code, signal) => {
+      if (code && code !== 0 && signal !== "SIGKILL") {
+        console.error(`[streamer] ffmpeg exited with code=${code} signal=${signal}`);
+      }
+      cleanup();
+    });
   }
 }
