@@ -1,7 +1,19 @@
 import { resolveLanguage, t } from "../shared/i18n.js";
 import type { PluginState } from "../types/plugin.js";
 
-const { preferences } = iina;
+const { preferences, utils } = iina;
+
+export function detectSystemLanguage(): string {
+  try {
+    if (typeof iina !== "undefined" && utils && typeof utils.preferredLocalizations === "function") {
+      const locales = utils.preferredLocalizations();
+      if (Array.isArray(locales) && locales.length > 0 && locales[0]) {
+        return locales[0];
+      }
+    }
+  } catch {}
+  return "en";
+}
 
 export const state: PluginState = {
   devices: [],
@@ -26,7 +38,7 @@ export const state: PluginState = {
 };
 
 export const runtime = {
-  detectedSystemLocale: "en",
+  detectedSystemLocale: detectSystemLanguage(),
   lastSeenFinishedCounter: 0,
   previousCastState: "IDLE",
   suppressLocalEvents: false,
@@ -40,13 +52,15 @@ export const runtime = {
   lastSidebarPayloadJson: "",
   lastSyncedPrefsSig: "",
   lastReportedError: null as string | null,
+  sidebarReady: false,
 };
 
 export function getActiveLang(): string {
   const pref = preferences.get("language") || "auto";
+  const systemLocale = runtime.detectedSystemLocale || detectSystemLanguage();
   return resolveLanguage(
     pref === "auto" ? null : pref,
-    runtime.detectedSystemLocale
+    systemLocale
   );
 }
 

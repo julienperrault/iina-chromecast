@@ -93,21 +93,29 @@ export async function ensureDaemonStarted(): Promise<void> {
 
   const nodeBin =
     resolveNodeBinary(preferences.get("node_path")) || "/opt/homebrew/bin/node";
-  const daemonPath =
-    resolveDaemonScript() || utils.resolvePath("dist/daemon.js");
+  const daemonPath = resolveDaemonScript();
+  if (!daemonPath) {
+    console.error("Chromecast: Unable to resolve absolute path to dist/daemon.js");
+    return;
+  }
   console.log(
     `Spawning detached Chromecast daemon: ${nodeBin} ${daemonPath} --spawn-daemon`
   );
 
   try {
-    await utils.exec(nodeBin, [daemonPath, "--spawn-daemon"]);
+    const execRes = (await utils.exec(nodeBin, [daemonPath, "--spawn-daemon"])) as any;
+    if (execRes && execRes.status !== 0) {
+      console.error(
+        `Chromecast: Failed to spawn daemon (code ${execRes.status}): ${execRes.stderr || execRes.stdout}`
+      );
+    }
   } catch (err) {
     console.error(`Failed to spawn daemon: ${err}`);
   }
 
   setTimeout(() => {
     configureDaemon();
-  }, 350);
+  }, 400);
 }
 
 export async function configureDaemon(): Promise<void> {

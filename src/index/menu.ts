@@ -1,4 +1,4 @@
-import { state, tr } from "./state.js";
+import { state, runtime, tr } from "./state.js";
 import { sendRpc } from "./daemon-client.js";
 import { castToDevice } from "./sidebar-bridge.js";
 
@@ -9,6 +9,11 @@ export function registerMenuEntries(): void {
     menu.item(
       tr("menu.open_sidebar"),
       () => {
+        if (!runtime.sidebarReady) {
+          try {
+            sidebar.loadFile("ui/sidebar.html");
+          } catch {}
+        }
         sidebar.show();
       },
       { keyBinding: "Alt+c" }

@@ -21,19 +21,38 @@ import { registerMenuEntries } from "./menu.js";
 
 const { core, event, sidebar, preferences } = iina;
 
-let uiInitialized = false;
+let servicesInitialized = false;
 let fileLoadedSettleTimer: NodeJS.Timeout | null = null;
 
-export function initPluginUI(): void {
-  if (uiInitialized) return;
-  uiInitialized = true;
+function isWindowLoaded(): boolean {
+  try {
+    return Boolean(core.window && core.window.loaded);
+  } catch {
+    return false;
+  }
+}
 
-  sidebar.loadFile("ui/sidebar.html");
-  setupSidebarHandlers();
-  setupNativeControlsMirroring();
-  registerMenuEntries();
-  ensureDaemonStarted();
-  updateAdaptivePolling();
+export function loadSidebar(): void {
+  try {
+    sidebar.loadFile("ui/sidebar.html");
+  } catch (err) {
+    console.warn(`[Chromecast] Failed to load sidebar: ${err}`);
+  }
+}
+
+export function initPluginUI(): void {
+  if (!servicesInitialized) {
+    servicesInitialized = true;
+    setupSidebarHandlers();
+    setupNativeControlsMirroring();
+    registerMenuEntries();
+    ensureDaemonStarted();
+    updateAdaptivePolling();
+  }
+
+  if (isWindowLoaded() && !runtime.sidebarReady) {
+    loadSidebar();
+  }
 }
 
 registerClientHooks({
@@ -43,15 +62,19 @@ registerClientHooks({
   notifySidebarFeedback,
 });
 
-// Initialize plugin UI, menus, and daemon immediately upon entry
+// Initialize plugin services and try loading sidebar if window is already available (e.g. plugin reload)
 initPluginUI();
 
 event.on("iina.window-loaded", () => {
   initPluginUI();
+  loadSidebar();
 });
 
 event.on("iina.file-loaded", () => {
   initPluginUI();
+  if (!runtime.sidebarReady) {
+    loadSidebar();
+  }
 
   const shouldContinueCasting =
     isCastingActive() ||

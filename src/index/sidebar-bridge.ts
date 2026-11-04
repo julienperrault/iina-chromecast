@@ -212,6 +212,7 @@ export async function switchTracksOnCast(
 
 export function setupSidebarHandlers(): void {
   sidebar.onMessage("ui_ready", (msg: any) => {
+    runtime.sidebarReady = true;
     if (msg && msg.systemLocale) {
       runtime.detectedSystemLocale = msg.systemLocale;
     }

@@ -100,6 +100,10 @@ async function runBuild() {
     plugins: [createScopedI18nPlugin(["ui.", "pref."])],
   });
 
+  try {
+    fs.chmodSync(path.join(__dirname, "dist", "daemon.js"), 0o755);
+  } catch {}
+
   const daemonBytes = fs.statSync(path.join(__dirname, "dist", "daemon.js")).size;
   const indexBytes = fs.statSync(path.join(__dirname, "dist", "index.js")).size;
   const i18nBytes = fs.statSync(path.join(__dirname, "dist", "i18n-ui.js")).size;

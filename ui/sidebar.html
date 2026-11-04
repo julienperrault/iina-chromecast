@@ -799,9 +799,14 @@
           ...data,
         };
 
-        if (data.resolvedLang && data.resolvedLang !== currentLang) {
-          currentLang = data.resolvedLang;
-          applyStaticTranslations();
+        if (data.resolvedLang) {
+          if (data.resolvedLang !== currentLang) {
+            currentLang = data.resolvedLang;
+            applyStaticTranslations();
+          } else if (!window.__initialTranslationsApplied) {
+            window.__initialTranslationsApplied = true;
+            applyStaticTranslations();
+          }
         }
 
         if (data.error) {

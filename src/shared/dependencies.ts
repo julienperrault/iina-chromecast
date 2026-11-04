@@ -30,8 +30,17 @@ const STANDARD_FFMPEG_PATHS = [
 
 function checkFileExists(targetPath: string): boolean {
   if (!targetPath) return false;
-  if (typeof iina !== "undefined" && iina.utils && typeof iina.utils.fileInPath === "function") {
-    return iina.utils.fileInPath(targetPath);
+  if (typeof iina !== "undefined") {
+    if (iina.file && typeof iina.file.exists === "function") {
+      try {
+        if (iina.file.exists(targetPath)) return true;
+      } catch {}
+    }
+    if (iina.utils && typeof iina.utils.fileInPath === "function") {
+      try {
+        if (iina.utils.fileInPath(targetPath)) return true;
+      } catch {}
+    }
   }
   try {
     const fs = typeof require !== "undefined" ? require("fs") : null;
@@ -56,16 +65,10 @@ export function resolveDaemonScript(pluginRoot?: string): string | null {
   }
 
   if (typeof iina !== "undefined" && iina.utils && typeof iina.utils.resolvePath === "function") {
-    const directDist = iina.utils.resolvePath("dist/daemon.js");
-    if (directDist) candidates.push(directDist);
-
-    const pluginDist = iina.utils.resolvePath("@plugin/dist/daemon.js");
-    if (pluginDist) candidates.push(pluginDist);
-
     const userPluginsDir = iina.utils.resolvePath("~/Library/Application Support/com.colliderli.iina/plugins");
     if (userPluginsDir) {
-      candidates.push(`${userPluginsDir}/io.iina.chromecast.iinaplugin/dist/daemon.js`);
       candidates.push(`${userPluginsDir}/io.iina.chromecast.iinaplugin-dev/dist/daemon.js`);
+      candidates.push(`${userPluginsDir}/io.iina.chromecast.iinaplugin/dist/daemon.js`);
       candidates.push(`${userPluginsDir}/io.iina.chromecast/dist/daemon.js`);
     }
 
@@ -74,9 +77,9 @@ export function resolveDaemonScript(pluginRoot?: string): string | null {
       const pluginsDir = dataDir.replace(/\/\.?data(\/.*)?$/, "");
       const pluginDirFromData = dataDir.replace(/\/\.?data\/([^/]+)$/, "/$1");
 
-      candidates.push(`${pluginDirFromData}/dist/daemon.js`);
-      candidates.push(`${pluginDirFromData}.iinaplugin/dist/daemon.js`);
       candidates.push(`${pluginDirFromData}.iinaplugin-dev/dist/daemon.js`);
+      candidates.push(`${pluginDirFromData}.iinaplugin/dist/daemon.js`);
+      candidates.push(`${pluginDirFromData}/dist/daemon.js`);
 
       if (pluginsDir) {
         candidates.push(`${pluginsDir}/io.iina.chromecast.iinaplugin-dev/dist/daemon.js`);
@@ -87,7 +90,7 @@ export function resolveDaemonScript(pluginRoot?: string): string | null {
   }
 
   try {
-    const cwd = process.cwd();
+    const cwd = typeof process !== "undefined" && process.cwd ? process.cwd() : null;
     if (cwd) candidates.push(`${cwd}/dist/daemon.js`);
   } catch {}
 
@@ -100,7 +103,7 @@ export function resolveDaemonScript(pluginRoot?: string): string | null {
 
   for (const candidate of candidates) {
     const clean = candidate.replace(/\/+/g, "/");
-    if (checkFileExists(clean)) {
+    if (clean.startsWith("/") && checkFileExists(clean)) {
       CACHE.daemonScript = clean;
       return clean;
     }
