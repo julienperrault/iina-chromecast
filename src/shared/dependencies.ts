@@ -28,6 +28,10 @@ const STANDARD_FFMPEG_PATHS = [
   "/usr/bin/ffmpeg",
 ];
 
+/**
+ * The Node.js fallback must never run inside IINA: calling its require()
+ * after the entry script has finished loading crashes the app.
+ */
 function checkFileExists(targetPath: string): boolean {
   if (!targetPath) return false;
   if (typeof iina !== "undefined") {
@@ -41,6 +45,7 @@ function checkFileExists(targetPath: string): boolean {
         if (iina.utils.fileInPath(targetPath)) return true;
       } catch {}
     }
+    return false;
   }
   try {
     const fs = typeof require !== "undefined" ? require("fs") : null;
@@ -72,7 +77,7 @@ export function resolveDaemonScript(pluginRoot?: string): string | null {
       candidates.push(`${userPluginsDir}/io.iina.chromecast/dist/daemon.js`);
     }
 
-    const dataDir = (iina.utils.resolvePath("@data") || "").replace(/\/+$/, "");
+    const dataDir = (iina.utils.resolvePath("@data/") || "").replace(/\/+$/, "");
     if (dataDir) {
       const pluginsDir = dataDir.replace(/\/\.?data(\/.*)?$/, "");
       const pluginDirFromData = dataDir.replace(/\/\.?data\/([^/]+)$/, "/$1");

@@ -9,7 +9,7 @@ import {
   syncSidebar,
   probeCurrentFile,
   refreshCurrentMediaInfo,
-  setupSidebarHandlers,
+  loadSidebar,
   castToDevice,
   notifySidebarFeedback,
 } from "./sidebar-bridge.js";
@@ -19,7 +19,7 @@ import {
 } from "./controls-mirror.js";
 import { registerMenuEntries } from "./menu.js";
 
-const { core, event, sidebar, preferences } = iina;
+const { core, event, preferences } = iina;
 
 let servicesInitialized = false;
 let fileLoadedSettleTimer: NodeJS.Timeout | null = null;
@@ -32,18 +32,9 @@ function isWindowLoaded(): boolean {
   }
 }
 
-export function loadSidebar(): void {
-  try {
-    sidebar.loadFile("ui/sidebar.html");
-  } catch (err) {
-    console.warn(`[Chromecast] Failed to load sidebar: ${err}`);
-  }
-}
-
 export function initPluginUI(): void {
   if (!servicesInitialized) {
     servicesInitialized = true;
-    setupSidebarHandlers();
     setupNativeControlsMirroring();
     registerMenuEntries();
     ensureDaemonStarted();

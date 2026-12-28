@@ -1,6 +1,6 @@
 import { state, runtime, tr } from "./state.js";
 import { sendRpc } from "./daemon-client.js";
-import { castToDevice } from "./sidebar-bridge.js";
+import { castToDevice, loadSidebar } from "./sidebar-bridge.js";
 
 const { menu, sidebar } = iina;
 
@@ -10,9 +10,7 @@ export function registerMenuEntries(): void {
       tr("menu.open_sidebar"),
       () => {
         if (!runtime.sidebarReady) {
-          try {
-            sidebar.loadFile("ui/sidebar.html");
-          } catch {}
+          loadSidebar();
         }
         sidebar.show();
       },
