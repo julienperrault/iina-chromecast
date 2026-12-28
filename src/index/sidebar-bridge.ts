@@ -10,7 +10,7 @@ import {
   updateAdaptivePolling,
 } from "./daemon-client.js";
 
-const { core, sidebar, preferences } = iina;
+const { core, sidebar, preferences, console } = iina;
 
 export function getLocalFilePath(url: string): string {
   if (!url) return "";
@@ -208,6 +208,19 @@ export async function switchTracksOnCast(
     notifySidebarFeedback("success", tr("toast.track_selected"));
   }
   syncSidebar(true);
+}
+
+/**
+ * IINA's sidebar.loadFile() removes every sidebar.onMessage() listener,
+ * so handlers must be registered again after each load.
+ */
+export function loadSidebar(): void {
+  try {
+    sidebar.loadFile("ui/sidebar.html");
+  } catch (err) {
+    console.warn(`[Chromecast] Failed to load sidebar: ${err}`);
+  }
+  setupSidebarHandlers();
 }
 
 export function setupSidebarHandlers(): void {
